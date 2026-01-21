@@ -229,20 +229,20 @@ Rel(app, editor, "launch")
 
 ```plantuml
 @startuml
-actor "用户" as User
-participant "输入组件" as Input
-participant "Event Bus" as Bus
-participant "App Loop" as App
-participant "codex-core" as Core
-participant "Renderer" as Render
+actor User
+participant Input
+participant Bus
+participant App
+participant Core
+participant Render
 
-User -> Input: 键入/快捷键
+User -> Input: keystroke/shortcut
 Input -> Bus: AppEvent
 Bus -> App: dispatch
-App -> Core: 提交用户输入/命令
-Core --> App: 状态变更/流式输出
+App -> Core: submit input/command
+Core --> App: state update/stream
 App -> Render: render
-Render --> User: 更新 UI
+Render --> User: UI refresh
 @enduml
 ```
 
@@ -279,22 +279,22 @@ Rel(msg_proc, bespoke, "事件")
 
 ```plantuml
 @startuml
-participant "IDE/SDK" as Client
-participant "app-server" as RPC
-participant "codex-core" as Core
-participant "模型" as Model
+participant Client
+participant AppServer
+participant Core
+participant Model
 
-Client -> RPC: initialize
-RPC --> Client: initialized
-Client -> RPC: thread/start
-RPC --> Client: thread/started
-Client -> RPC: turn/start
-RPC -> Core: begin turn
+Client -> AppServer: initialize
+AppServer --> Client: initialized
+Client -> AppServer: thread/start
+AppServer --> Client: thread/started
+Client -> AppServer: turn/start
+AppServer -> Core: begin turn
 Core -> Model: request
 Model --> Core: streaming deltas
-Core --> RPC: item/turn events
-RPC --> Client: JSONL notifications
-RPC --> Client: turn/completed
+Core --> AppServer: item/turn events
+AppServer --> Client: JSONL notifications
+AppServer --> Client: turn/completed
 @enduml
 ```
 
@@ -327,32 +327,32 @@ Rel(execmcp, bash, "运行")
 
 ```plantuml
 @startuml
-participant "Codex CLI" as Codex
-participant "shell-tool-mcp" as MCP
-participant "Patched Bash" as Bash
-participant "execve wrapper" as Wrapper
-participant ".rules" as Rules
-participant "Host Process" as Host
+participant CodexCLI
+participant ShellMCP
+participant Bash
+participant ExecWrapper
+participant Rules
+participant Host
 
-Codex -> MCP: shell 工具调用
-MCP -> Bash: 启动/执行
-Bash -> Wrapper: execve 拦截
-Wrapper -> MCP: 请求决策
-MCP -> Rules: 规则匹配
+CodexCLI -> ShellMCP: shell tool call
+ShellMCP -> Bash: start/exec
+Bash -> ExecWrapper: execve intercept
+ExecWrapper -> ShellMCP: decision request
+ShellMCP -> Rules: match rules
 alt allow
-  Rules --> MCP: allow
-  MCP --> Wrapper: Escalate
-  Wrapper -> Host: 受控执行
+  Rules --> ShellMCP: allow
+  ShellMCP --> ExecWrapper: Escalate
+  ExecWrapper -> Host: run command
 else prompt
-  Rules --> MCP: prompt
-  MCP --> Codex: 人工审批
-  Codex --> MCP: 允许/拒绝
-  MCP --> Wrapper: Escalate/Deny
+  Rules --> ShellMCP: prompt
+  ShellMCP --> CodexCLI: approval request
+  CodexCLI --> ShellMCP: approve/deny
+  ShellMCP --> ExecWrapper: Escalate/Deny
 else forbidden
-  Rules --> MCP: forbidden
-  MCP --> Wrapper: Deny
+  Rules --> ShellMCP: forbidden
+  ShellMCP --> ExecWrapper: Deny
 end
-MCP --> Codex: 结果/退出码
+ShellMCP --> CodexCLI: result/exit code
 @enduml
 ```
 
@@ -388,20 +388,20 @@ Rel(client, options, "配置")
 
 ```plantuml
 @startuml
-actor "应用代码" as App
-participant "Codex SDK" as SDK
-participant "Exec Runner" as Exec
-participant "codex binary" as CLI
-participant "JSONL Events" as Stream
+actor App
+participant SDK
+participant ExecRunner
+participant CodexCLI
+participant JSONLStream
 
 App -> SDK: startThread()
-SDK -> Exec: spawn codex
+SDK -> ExecRunner: spawn codex
 App -> SDK: runStreamed(prompt)
-SDK -> Exec: send input
-Exec -> CLI: stdin
-CLI --> Stream: JSONL events
-Stream --> Exec: read
-Exec --> SDK: event iterator
+SDK -> ExecRunner: send input
+ExecRunner -> CodexCLI: stdin
+CodexCLI --> JSONLStream: JSONL events
+JSONLStream --> ExecRunner: read
+ExecRunner --> SDK: event iterator
 SDK --> App: yield events
 @enduml
 ```
@@ -456,26 +456,26 @@ stop
 
 ```plantuml
 @startuml
-actor "开发者" as User
-participant "TUI" as TUI
-participant "codex-core" as Core
-participant "模型提供方" as Model
-participant "Tools" as Tools
-participant "沙箱" as Sandbox
-participant "仓库" as Repo
+actor User
+participant TUI
+participant Core
+participant Model
+participant Tools
+participant Sandbox
+participant Repo
 
-User -> TUI: 输入任务/审批
+User -> TUI: input/approve
 TUI -> Core: start turn
-Core -> Model: Responses 请求
-Model --> Core: 流式输出/工具指令
+Core -> Model: request
+Model --> Core: streaming output/tool calls
 Core -> Tools: tool call
-Tools -> Sandbox: 执行命令
-Sandbox -> Repo: 读写文件
-Repo --> Sandbox: 结果
-Sandbox --> Tools: 输出
+Tools -> Sandbox: run command
+Sandbox -> Repo: read/write
+Repo --> Sandbox: result
+Sandbox --> Tools: output
 Tools --> Core: tool result
-Core --> TUI: item/turn 事件
-TUI --> User: 回复与变更展示
+Core --> TUI: item/turn events
+TUI --> User: response & diff
 @enduml
 ```
 
